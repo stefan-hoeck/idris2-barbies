@@ -38,17 +38,20 @@ export
 recordImplDef : (fld, impl : Name) -> Decl
 recordImplDef fld impl = def impl [patClause (var impl) `(MkRecordB ~(var fld))]
 
-lclause : (String -> String) -> Name -> BoundArg 0 RegularNamed -> Clause
-lclause f fun (BA x _ _) =
+app : BoundArg 0 RegularNamed -> BoundArg 1 RegularNamed -> TTImp
+app (BA x _ _) (BA y [n] _) = if argName x == argName y then `(x) else var n
+
+lclause : Con n vs -> (String -> String) -> Name -> BoundArg 0 RegularNamed -> Clause
+lclause c f fun b0@(BA x _ _) =
   let fld := argName x
       nme := UN $ Basic (f $ nameStr fld)
-      u   := update [ISetField [nameStr fld] `(x)] `(y)
+      u   := iCase `(y) implicitFalse [mapArgs regularNamed id (app b0) c]
    in patClause `(~(var fun) _ ~(var nme)) `(lens ~(var fld) $ \x,y => ~(u))
 
 export
 lensDef : (String -> String) -> Name -> Con n vs -> Decl
 lensDef f fun c =
-  def fun (lclause f fun <$> (boundArgs regularNamed c.args [] <>> []))
+  def fun (lclause c f fun <$> (boundArgs regularNamed c.args [] <>> []))
 
 --------------------------------------------------------------------------------
 --          Deriving
