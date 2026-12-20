@@ -41,13 +41,13 @@ recordImplDef fld impl = def impl [patClause (var impl) `(MkRecordB ~(var fld))]
 lclause : (String -> String) -> Name -> BoundArg 0 RegularNamed -> Clause
 lclause f fun b0@(BA x _ _) =
   let fld := argName x
-      nme := lname fld
+      nme := UN $ Basic (f $ nameStr fld)
       u   := update [ISetField [fld] `(x)] `(y)
-   in def nme [patClause (var nme) `(lens ~(var fld) $ \x,y => ~(u))]
+   in patClause `(~(var fun) _ ~(var nme)) `(lens ~(var fld) $ \x,y => ~(u))
 
 export
 lensDef : (String -> String) -> Name -> Con n vs -> Decl
-lensDef f fun =
+lensDef f fun c =
   def fun (lclause f fun <$> (boundArgs regularNamed c.args [] <>> []))
 
 --------------------------------------------------------------------------------
